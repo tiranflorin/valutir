@@ -19,6 +19,6 @@ How it's built (`App\Mail\EmailFactory`):
 - The CSS is inlined into the HTML, because many email clients drop `<style>` blocks. Layout uses tables, there are no web fonts, and the logo is a PNG: Gmail and Outlook don't show SVG.
 - The plain-text part is generated from the HTML (`App\Mail\EmailTextConverter`). Links become `[label](url)`, and the logo and the hidden inbox preview line are left out.
 - Twig autoescapes everything, so user text (names, service names, contact messages) can't inject markup or links.
-- Sent from "ValuTir <noreply@valutir.com>". Stripe receipts are sent by Stripe and branded in the Stripe Dashboard (Settings → Branding).
+- Sent from "ValuTir <noreply@valutir.app>". Stripe receipts are sent by Stripe and branded in the Stripe Dashboard (Settings → Branding).
 
 The logo is `frontend/public/brand/email-logo.png` (560×200, shown at 140×50), loaded from `FRONTEND_URL`, so it's deployed with the frontend. If the logo changes, re-export it from `header-logo.svg` at the same size. Locally, restart the frontend container after adding files to `public/`, because Vite only picks them up at startup. Look at sent emails in MailDev at `http://localhost:1080`.

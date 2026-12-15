@@ -21,7 +21,7 @@ use Twig\Environment;
  */
 final readonly class EmailFactory
 {
-    public const string FROM_ADDRESS = 'noreply@valutir.com';
+    public const string FROM_ADDRESS = 'noreply@valutir.app';
     public const string FROM_NAME = 'ValuTir';
     /** Served by the frontend (Cloudflare); PNG because Gmail and Outlook don't show SVG. */
     public const string LOGO_PATH = '/brand/email-logo.png';

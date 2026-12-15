@@ -25,7 +25,7 @@ Status on 2026-11-03: payments, email verification, branded emails, and the lega
 - [ ] 2FA on every Dashboard login (security key or authenticator app). Team members get their own logins with the smallest role that works.
 - [ ] Activate the account for **TECHDIVISION SRL** (Romania), with its Trade Register number and CUI (the CUI matches the legal pages). Use a payout bank account in **EUR**, matching the charge currency, if Stripe offers it.
 - [ ] Industry: **Software as a service (SaaS)**, with an accurate product description (subscription tracker, free plan, optional one-time €19.99 unlock, delivered digitally and immediately).
-- [ ] Statement descriptor `VALUTIR` (or `VALUTIR.COM`), so buyers recognize the charge.
+- [ ] Statement descriptor `VALUTIR`, so buyers recognize the charge.
 - [ ] Public details: support email, website, phone. Branding: name, logo, color.
 - [ ] Settings → Customer emails: receipts for successful payments and refunds turned **on** (ValuTir sends none itself).
 - [ ] Payment methods: cards only to start. Delayed methods such as SEPA Direct Debit work, but the unlock waits until the money clears. Leave Radar and 3-D Secure at their defaults.
