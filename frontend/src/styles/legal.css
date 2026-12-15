@@ -120,7 +120,7 @@
     color: #a8b4c8;
 }
 
-/* Keep storage names (valutir_auth_token, ...) on one line; the table scrolls on small screens. */
+/* Keep storage names (valutir_dashboard_view, ...) on one line; the table scrolls on small screens. */
 .legal-table td:first-child code {
     white-space: nowrap;
     overflow-wrap: normal;

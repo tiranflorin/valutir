@@ -88,19 +88,18 @@ const writeOf = (subscription: StoredSubscription): SubscriptionWrite => ({
     resumesOn: subscription.resumesOn ?? null,
 });
 
-export const listSubscriptions = async (token: string): Promise<SubscriptionRecord[]> => {
-    const data = await apiRequest<unknown>('/api/subs', { token, fallbackError: 'Failed to load subscriptions.' });
+export const listSubscriptions = async (): Promise<SubscriptionRecord[]> => {
+    const data = await apiRequest<unknown>('/api/subs', { fallbackError: 'Failed to load subscriptions.' });
 
     return Array.isArray(data) ? data as SubscriptionRecord[] : [];
 };
 
-export const fetchSubscription = (token: string | null, id: number | string) =>
-    apiRequest<SubscriptionRecord>(`/api/subs/${encodeURIComponent(id)}`, { token, fallbackError: 'Failed to load subscription.' });
+export const fetchSubscription = (id: number | string) =>
+    apiRequest<SubscriptionRecord>(`/api/subs/${encodeURIComponent(id)}`, { fallbackError: 'Failed to load subscription.' });
 
-export const createSubscription = (token: string | null, fields: NewSubscription) =>
+export const createSubscription = (fields: NewSubscription) =>
     apiRequest<SubscriptionRecord>('/api/subs', {
         method: 'POST',
-        token,
         body: consistent({
             category: null,
             status: 'active',
@@ -122,43 +121,38 @@ export const createSubscription = (token: string | null, fields: NewSubscription
     });
 
 /** Saves `changes` to a stored subscription; every field not in `changes` is sent back as it is. */
-export const updateSubscription = (token: string | null, current: StoredSubscription, changes: Partial<SubscriptionWrite>) =>
+export const updateSubscription = (current: StoredSubscription, changes: Partial<SubscriptionWrite>) =>
     apiRequest<SubscriptionRecord>(`/api/subs/${current.id}`, {
         method: 'PATCH',
-        token,
         body: consistent({ ...writeOf(current), ...changes }),
         fallbackError: 'Failed to update the subscription.',
     });
 
 /** Soft-deletes it; `usedAndUseful` is the owner's answer, kept with the record. */
-export const deleteSubscription = (token: string | null, id: number, usedAndUseful: boolean) =>
+export const deleteSubscription = (id: number, usedAndUseful: boolean) =>
     apiRequest<null>(`/api/subs/${id}`, {
         method: 'DELETE',
-        token,
         body: { usedAndUseful },
         fallbackError: 'Failed to delete subscription.',
     });
 
 /** Flags it for review, or changes the note of an existing flag. */
-export const flagForReview = (token: string | null, id: number, note: string | null) =>
+export const flagForReview = (id: number, note: string | null) =>
     apiRequest<SubscriptionRecord>(`/api/subs/${id}/review`, {
         method: 'PUT',
-        token,
         body: { note },
         fallbackError: 'Could not save the review flag.',
     });
 
-export const clearReviewFlag = (token: string | null, id: number) =>
+export const clearReviewFlag = (id: number) =>
     apiRequest<SubscriptionRecord>(`/api/subs/${id}/review`, {
         method: 'DELETE',
-        token,
         fallbackError: 'Could not clear the review flag.',
     });
 
 /** Removes a price change the owner says was a correction, not a real change. */
-export const removePriceChange = (token: string | null, id: number, changeId: number) =>
+export const removePriceChange = (id: number, changeId: number) =>
     apiRequest<SubscriptionRecord>(`/api/subs/${id}/price-changes/${changeId}`, {
         method: 'DELETE',
-        token,
         fallbackError: 'Could not remove it from the history.',
     });

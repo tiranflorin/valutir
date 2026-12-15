@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+    Alert,
     Avatar,
     Box,
     Button,
@@ -7,6 +8,7 @@ import {
     Divider,
     Menu,
     MenuItem,
+    Snackbar,
 } from '@mui/material';
 import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
@@ -19,12 +21,24 @@ const AppHeader: React.FC = () => {
     const { isAuthenticated, user, logout } = useAuth();
     const { mode } = useAppTheme();
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+    const [logoutFailed, setLogoutFailed] = useState(false);
     const navigate = useNavigate();
     const { pathname } = useLocation();
     const isLanding = pathname === '/';
     const initials = user?.name?.slice(0, 1)?.toUpperCase() || user?.email?.slice(0, 1)?.toUpperCase() || 'U';
 
     const closeMenu = () => setAnchorEl(null);
+
+    const handleLogout = async () => {
+        closeMenu();
+        setLogoutFailed(false);
+        try {
+            await logout();
+            navigate('/');
+        } catch {
+            setLogoutFailed(true);
+        }
+    };
 
     return (
         <>
@@ -72,21 +86,13 @@ const AppHeader: React.FC = () => {
                                     <MenuItem component={RouterLink} to="/preferences" selected={pathname === '/preferences'} onClick={closeMenu}>
                                         Preferences
                                     </MenuItem>
-                                    {user?.roles?.includes('ROLE_ADMIN') && (
+                                    {user?.admin && (
                                         <MenuItem component={RouterLink} to="/admin" selected={pathname === '/admin'} onClick={closeMenu}>
                                             Admin
                                         </MenuItem>
                                     )}
                                     <Divider />
-                                    <MenuItem
-                                        onClick={() => {
-                                            closeMenu();
-                                            logout();
-                                            navigate('/');
-                                        }}
-                                    >
-                                        Log out
-                                    </MenuItem>
+                                    <MenuItem onClick={() => void handleLogout()}>Log out</MenuItem>
                                 </Menu>
                             </>
                         ) : (
@@ -107,6 +113,11 @@ const AppHeader: React.FC = () => {
                 </Container>
             </Box>
             <EmailVerificationBanner />
+            <Snackbar open={logoutFailed} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
+                <Alert severity="error" onClose={() => setLogoutFailed(false)}>
+                    Logging out failed, so you may still be signed in on this browser. Check your connection and try again.
+                </Alert>
+            </Snackbar>
         </>
     );
 };

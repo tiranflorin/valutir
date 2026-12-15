@@ -11,7 +11,6 @@ import AppHeader from '../components/AppHeader';
 import SubscriptionCancelCard from '../components/subscription-detail/SubscriptionCancelCard';
 import { useAccountErrorHandler } from '../hooks/useAccountErrorHandler';
 import { clearReviewFlag, toCardModel } from '../services/subscriptions';
-import { useAuth } from '../context/AuthContext';
 import { useSubscriptions } from '../hooks/useSubscriptions';
 import type { SubscriptionRecord } from '../types/subscription';
 import ManageLinkNote from '../components/ManageLinkNote';
@@ -39,7 +38,6 @@ const yearlyOf = (subscription: SubscriptionRecord) => yearlyCostOf(Number(subsc
  * a review flag. Progress lives in this page only.
  */
 const ReviewSubscriptionsPage: React.FC = () => {
-    const { token } = useAuth();
     const errorMessage = useAccountErrorHandler();
     const { subscriptions, loading, error: loadError } = useSubscriptions();
     // Fixed when the list arrives, so a decision never reorders the cards still to come.
@@ -98,7 +96,7 @@ const ReviewSubscriptionsPage: React.FC = () => {
         setSaving(true);
         setError('');
         try {
-            await clearReviewFlag(token, subscription.id);
+            await clearReviewFlag(subscription.id);
             setFlagsCleared((previous) => new Set(previous).add(subscription.id));
             decide(subscription, 'kept');
         } catch (err) {
@@ -107,7 +105,7 @@ const ReviewSubscriptionsPage: React.FC = () => {
         } finally {
             setSaving(false);
         }
-    }, [decide, errorMessage, token, flagsCleared]);
+    }, [decide, errorMessage, flagsCleared]);
 
     // Letters decide (K keep, C cancel, S skip), arrows move (← previous, → next). A cancelled card
     // can't be decided again here. Never while typing or in the cancel step.

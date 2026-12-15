@@ -13,7 +13,6 @@ import {
     Typography,
 } from '@mui/material';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
-import { useAuth } from '../../context/AuthContext';
 import { useAccountErrorHandler } from '../../hooks/useAccountErrorHandler';
 import { isAfterToday, todayIsoDate } from '../../utils/dates';
 import ManageLinkNote from '../ManageLinkNote';
@@ -33,7 +32,6 @@ const SubscriptionCancelCard: React.FC<Props> = ({
     onCancelled,
     onKeepTracking,
 }) => {
-    const { token } = useAuth();
     const errorMessage = useAccountErrorHandler();
     const [providerCancelled, setProviderCancelled] = useState<boolean | null>(null);
     const [cancellationDate, setCancellationDate] = useState('');
@@ -73,7 +71,7 @@ const SubscriptionCancelCard: React.FC<Props> = ({
             setSaving(true);
             setError('');
 
-            onCancelled(await updateSubscription(token, subscription, {
+            onCancelled(await updateSubscription(subscription, {
                 status: 'cancelled',
                 autoRenew: false,
                 cancelledAt: cancellationDate,

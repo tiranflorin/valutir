@@ -19,7 +19,7 @@ final class ApiAuthenticationEntryPoint implements AuthenticationEntryPointInter
             'errors' => [
                 [
                     'field' => null,
-                    'message' => 'A valid Bearer token is required to access this resource.',
+                    'message' => 'Sign in to access this resource.',
                 ],
             ],
         ], Response::HTTP_UNAUTHORIZED);

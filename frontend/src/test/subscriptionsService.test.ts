@@ -47,7 +47,7 @@ const sentBy = async (write: () => Promise<unknown>) => {
 
 describe('subscription writes', () => {
     it('sends every stored field back on an update, with only the changes applied', async () => {
-        const body = await sentBy(() => updateSubscription('t', stored(), { amount: 15.99 }));
+        const body = await sentBy(() => updateSubscription(stored(), { amount: 15.99 }));
 
         // Updates replace every field, so nothing the caller didn't mention may go missing.
         expect(body).toEqual({
@@ -62,26 +62,26 @@ describe('subscription writes', () => {
     });
 
     it('never shares a business subscription and keeps "paid personally" for business only', async () => {
-        const toBusiness = await sentBy(() => updateSubscription('t', stored(), { b2b: true, paidPersonally: true }));
+        const toBusiness = await sentBy(() => updateSubscription(stored(), { b2b: true, paidPersonally: true }));
         expect(toBusiness).toMatchObject({ b2b: true, paidPersonally: true, householdShared: false, householdSize: null });
 
-        const toPersonal = await sentBy(() => updateSubscription('t', stored({ b2b: true, paidPersonally: true, householdShared: false, householdSize: null }), { b2b: false }));
+        const toPersonal = await sentBy(() => updateSubscription(stored({ b2b: true, paidPersonally: true, householdShared: false, householdSize: null }), { b2b: false }));
         expect(toPersonal).toMatchObject({ b2b: false, paidPersonally: false });
 
-        const unshared = await sentBy(() => updateSubscription('t', stored(), { householdShared: false }));
+        const unshared = await sentBy(() => updateSubscription(stored(), { householdShared: false }));
         expect(unshared).toMatchObject({ householdShared: false, householdSize: null });
     });
 
     it('keeps a resume date only while paused', async () => {
-        const paused = await sentBy(() => updateSubscription('t', stored(), { status: 'paused', resumesOn: '2027-01-01' }));
+        const paused = await sentBy(() => updateSubscription(stored(), { status: 'paused', resumesOn: '2027-01-01' }));
         expect(paused).toMatchObject({ status: 'paused', resumesOn: '2027-01-01' });
 
-        const resumed = await sentBy(() => updateSubscription('t', stored({ status: 'paused', resumesOn: '2027-01-01' }), { status: 'active' }));
+        const resumed = await sentBy(() => updateSubscription(stored({ status: 'paused', resumesOn: '2027-01-01' }), { status: 'active' }));
         expect(resumed).toMatchObject({ status: 'active', resumesOn: null });
     });
 
     it('creates an active, auto-renewing, personal subscription started today unless told otherwise', async () => {
-        const body = await sentBy(() => createSubscription('t', {
+        const body = await sentBy(() => createSubscription({
             serviceName: 'Strava', amount: 59.99, currency: 'EUR', billingCadence: 'yearly', nextBillingDate: '2027-03-01',
         }));
 
@@ -99,9 +99,9 @@ describe('subscription writes', () => {
             'POST /api/subs': () => ({ status: 401, body: { message: 'Expired JWT Token' } }),
         });
 
-        await expect(updateSubscription('t', stored(), {})).rejects.toBeInstanceOf(ApiError);
-        await expect(updateSubscription('t', stored(), {})).rejects.toMatchObject({ status: 422, message: 'Use a full https:// link.' });
-        await expect(createSubscription('t', { serviceName: 'X', amount: 1, currency: 'EUR', billingCadence: 'monthly', nextBillingDate: null }))
+        await expect(updateSubscription(stored(), {})).rejects.toBeInstanceOf(ApiError);
+        await expect(updateSubscription(stored(), {})).rejects.toMatchObject({ status: 422, message: 'Use a full https:// link.' });
+        await expect(createSubscription({ serviceName: 'X', amount: 1, currency: 'EUR', billingCadence: 'monthly', nextBillingDate: null }))
             .rejects.toMatchObject({ status: 401 });
     });
 });

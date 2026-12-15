@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Tests\Support\AppRequest;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -48,7 +49,7 @@ final class RegistrationControllerTest extends WebTestCase
      */
     private function postRegister(KernelBrowser $client, array $payload): void
     {
-        $client->request('POST', '/api/register', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode($payload, \JSON_THROW_ON_ERROR));
+        $client->request('POST', '/api/register', server: AppRequest::server($client), content: json_encode($payload, \JSON_THROW_ON_ERROR));
     }
 
     /**

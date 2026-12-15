@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\Entity\User;
+use App\Security\SessionCookie;
 use App\Service\AccountService;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
 use Lexik\Bundle\JWTAuthenticationBundle\Exception\MissingClaimException;
@@ -19,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
- * Server-side logout for stateless JWTs. Both endpoints require a valid token.
+ * Server-side logout for stateless JWTs. Both endpoints require a valid session and expire its cookie.
  */
 #[Route('/api/logout')]
 final class SessionController extends AbstractController
@@ -48,7 +49,7 @@ final class SessionController extends AbstractController
             // The firewall already authenticated this token; nothing else to revoke.
         }
 
-        return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+        return SessionCookie::end(new JsonResponse(null, Response::HTTP_NO_CONTENT));
     }
 
     /**
@@ -59,6 +60,6 @@ final class SessionController extends AbstractController
     {
         $this->accountService->signOutEverywhere($user);
 
-        return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+        return SessionCookie::end(new JsonResponse(null, Response::HTTP_NO_CONTENT));
     }
 }

@@ -2,17 +2,19 @@ import { vi } from 'vitest';
 
 /** Shared fakes for tests that talk to the API through `fetch`. */
 
-export const STORAGE_KEY = 'valutir_auth_token';
+/** Set by the app once signed in; the session itself is an HttpOnly cookie the app never sees. */
+export const SIGNED_IN_KEY = 'valutir_signed_in';
 
-export const fakeJwt = (email = 'ada@example.test', version = 1) =>
-    `header.${btoa(JSON.stringify({ username: email, roles: ['ROLE_USER'], tv: version }))}.signature`;
-
-/** Starts the test signed in, the way a returning visitor's browser would be. */
-export const signIn = (email?: string) => window.localStorage.setItem(STORAGE_KEY, fakeJwt(email));
+/**
+ * Starts the test signed in, the way a returning visitor's browser would be: the app asks
+ * GET /api/profile, so the test's handlers must answer it.
+ */
+export const signIn = () => window.localStorage.setItem(SIGNED_IN_KEY, '1');
 
 export const profile = (overrides: Record<string, unknown> = {}) => ({
     email: 'ada@example.test',
     emailVerified: true,
+    admin: false,
     name: 'Ada',
     defaultCurrency: 'EUR',
     timezone: 'Europe/Berlin',
@@ -47,5 +49,6 @@ export const mockApi = (handlers: Handlers) => {
 };
 
 export const bodyOf = (call: ApiCall) => JSON.parse(String(call.init.body));
-export const authHeader = (call: ApiCall) => (call.init.headers as Record<string, string> | undefined)?.Authorization;
+/** The session cookie goes with a request only when it's sent with credentials. */
+export const sendsSession = (call: ApiCall) => call.init.credentials === 'include';
 export const callsTo = (calls: ApiCall[], key: string) => calls.filter((call) => call.key === key);

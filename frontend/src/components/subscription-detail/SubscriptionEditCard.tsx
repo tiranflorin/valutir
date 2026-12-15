@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { usePaidFeatures } from '../../hooks/usePaidFeatures';
-import { useAuth } from '../../context/AuthContext';
 import { useAccountErrorHandler } from '../../hooks/useAccountErrorHandler';
 import { updateSubscription } from '../../services/subscriptions';
 import { isBeforeToday } from '../../utils/dates';
@@ -59,7 +58,6 @@ const SubscriptionEditCard: React.FC<Props> = ({
     });
 
     const paidFeatures = usePaidFeatures();
-    const { token } = useAuth();
     const errorMessage = useAccountErrorHandler();
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -96,7 +94,7 @@ const SubscriptionEditCard: React.FC<Props> = ({
             setSaving(true);
             setError('');
 
-            const saved = await updateSubscription(token, subscription, {
+            const saved = await updateSubscription(subscription, {
                 serviceName: values.serviceName.trim(),
                 category: values.category,
                 amount: Number(values.amount),

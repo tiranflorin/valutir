@@ -3,13 +3,10 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AppHeader from '../components/AppHeader';
 import AdminPage from '../pages/AdminPage';
-import { STORAGE_KEY, callsTo, mockApi, profile, signIn } from './api';
+import { callsTo, mockApi, profile, signIn } from './api';
 import { renderWithMemoryRoute } from './test-utils';
 
-const signInAsAdmin = () => window.localStorage.setItem(
-    STORAGE_KEY,
-    `header.${btoa(JSON.stringify({ username: 'operator@example.test', roles: ['ROLE_ADMIN', 'ROLE_USER'], tv: 1 }))}.signature`,
-);
+const adminProfile = profile({ email: 'operator@example.test', admin: true });
 
 const overview = {
     generatedAt: '2026-11-22T12:00:00+00:00',
@@ -38,9 +35,9 @@ const account = {
 
 describe('admin page', () => {
     it('shows the counts and background work, and looks an account up by email', async () => {
-        signInAsAdmin();
+        signIn();
         const calls = mockApi({
-            'GET /api/profile': () => ({ status: 200, body: profile({ email: 'operator@example.test' }) }),
+            'GET /api/profile': () => ({ status: 200, body: adminProfile }),
             'GET /api/admin/overview': () => ({ status: 200, body: overview }),
             'GET /api/admin/accounts': ({ url }) => (url.includes('ada%40example.test')
                 ? { status: 200, body: account }
@@ -96,13 +93,13 @@ describe('admin page', () => {
     });
 
     it('offers the admin link in the account menu to admins', async () => {
-        signInAsAdmin();
+        signIn();
         mockApi({
-            'GET /api/profile': () => ({ status: 200, body: profile({ email: 'operator@example.test' }) }),
+            'GET /api/profile': () => ({ status: 200, body: adminProfile }),
         });
         renderWithMemoryRoute(<AppHeader />, { route: '/my-subs' });
 
-        await userEvent.setup().click(screen.getByRole('button', { name: 'Open account menu' }));
+        await userEvent.setup().click(await screen.findByRole('button', { name: 'Open account menu' }));
         expect(await screen.findByRole('menuitem', { name: 'Admin' })).toHaveAttribute('href', '/admin');
     });
 });

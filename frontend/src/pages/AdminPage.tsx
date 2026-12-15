@@ -9,8 +9,6 @@ import { ApiError } from '../services/account';
 import { formatCurrency } from '../utils/money';
 import NotFoundPage from './NotFoundPage';
 
-const ADMIN_ROLE = 'ROLE_ADMIN';
-
 const dateLabel = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
         .format(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso));
@@ -83,7 +81,6 @@ const AccountResult: React.FC<{ account: AdminAccount; freeLimit: number | null 
  * purchase counts, and signs that a background job stopped. The API allows it for ROLE_ADMIN only.
  */
 const AdminTools: React.FC = () => {
-    const { token } = useAuth();
     const errorMessage = useAccountErrorHandler();
     const [overview, setOverview] = useState<AdminOverview | null>(null);
     const [overviewError, setOverviewError] = useState('');
@@ -94,7 +91,7 @@ const AdminTools: React.FC = () => {
 
     useEffect(() => {
         let cancelled = false;
-        fetchAdminOverview(token).then(
+        fetchAdminOverview().then(
             (data) => {
                 if (!cancelled) setOverview(data);
             },
@@ -106,7 +103,7 @@ const AdminTools: React.FC = () => {
         return () => {
             cancelled = true;
         };
-    }, [token, errorMessage]);
+    }, [errorMessage]);
 
     const lookUp = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -114,7 +111,7 @@ const AdminTools: React.FC = () => {
         setLookupError('');
         setAccount(null);
         try {
-            setAccount(await lookUpAccount(token, email));
+            setAccount(await lookUpAccount(email));
         } catch (error) {
             const message = error instanceof ApiError && error.status === 404 ? 'No account uses that email.' : errorMessage(error);
             if (message !== null) setLookupError(message);
@@ -214,9 +211,12 @@ const AdminTools: React.FC = () => {
 
 /** Everyone but an admin, signed in or not, gets the ordinary "Page not found", so the page's existence isn't shown. */
 const AdminPage: React.FC = () => {
-    const { user } = useAuth();
+    const { status, user } = useAuth();
+    if (status === 'loading') {
+        return null;
+    }
 
-    return user?.roles?.includes(ADMIN_ROLE) === true ? <AdminTools /> : <NotFoundPage />;
+    return user?.admin === true ? <AdminTools /> : <NotFoundPage />;
 };
 
 export default AdminPage;

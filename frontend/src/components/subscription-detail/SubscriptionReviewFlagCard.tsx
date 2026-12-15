@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
-import { useAuth } from '../../context/AuthContext';
 import { useAccountErrorHandler } from '../../hooks/useAccountErrorHandler';
 import { clearReviewFlag, flagForReview } from '../../services/subscriptions';
 import type { SubscriptionCardModel, SubscriptionRecord } from '../../types/subscription';
@@ -21,7 +20,6 @@ const flaggedOn = (iso: string | null | undefined) =>
  * the subscription stays as it is (still charged and reminded) until you keep, pause or cancel it.
  */
 const SubscriptionReviewFlagCard: React.FC<Props> = ({ subscription, onUpdated }) => {
-    const { token } = useAuth();
     const errorMessage = useAccountErrorHandler();
     const flagged = subscription.reviewFlagged === true;
     const [editing, setEditing] = useState(false);
@@ -34,8 +32,8 @@ const SubscriptionReviewFlagCard: React.FC<Props> = ({ subscription, onUpdated }
         setSaving(true);
         try {
             const updated = method === 'PUT'
-                ? await flagForReview(token, subscription.id, note.trim() || null)
-                : await clearReviewFlag(token, subscription.id);
+                ? await flagForReview(subscription.id, note.trim() || null)
+                : await clearReviewFlag(subscription.id);
             setEditing(false);
             if (method === 'DELETE') setNote('');
             onUpdated(updated);

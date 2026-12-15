@@ -77,12 +77,12 @@ export type CalculatorSaveResult = {
  * active, next charged a month from today. Services already in the account are skipped. A 401 is
  * thrown as an ApiError, for the caller to sign out.
  */
-export const saveCalculatorList = async (token: string, list: CalculatorImport, now: Date = new Date()): Promise<CalculatorSaveResult> => {
+export const saveCalculatorList = async (list: CalculatorImport, now: Date = new Date()): Promise<CalculatorSaveResult> => {
     const nextBillingDate = monthAfter(todayIsoDate(now));
     const result: CalculatorSaveResult = { added: [], skipped: [], failed: [], nextBillingDate };
 
     // If the list can't be read, nothing is skipped as a duplicate; the save still goes ahead.
-    const existing = await listSubscriptions(token).catch((error: unknown) => {
+    const existing = await listSubscriptions().catch((error: unknown) => {
         if (!(error instanceof ApiError) || error.status === 401) throw error;
         return [];
     });
@@ -96,7 +96,7 @@ export const saveCalculatorList = async (token: string, list: CalculatorImport, 
             continue;
         }
         try {
-            await createSubscription(token, {
+            await createSubscription({
                 serviceName: row.name,
                 amount: Number(row.amount),
                 currency: list.currency,

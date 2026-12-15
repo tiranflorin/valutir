@@ -7,7 +7,7 @@ import { useAccountErrorHandler } from '../../hooks/useAccountErrorHandler';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const EmailCard: React.FC = () => {
-    const { user, token, applyProfile } = useAuth();
+    const { user, applyProfile } = useAuth();
     const handleError = useAccountErrorHandler();
     const [newEmail, setNewEmail] = useState('');
     const [currentPassword, setCurrentPassword] = useState('');
@@ -22,16 +22,13 @@ const EmailCard: React.FC = () => {
         event.preventDefault();
         setError('');
         setSuccess('');
-        if (!token) {
-            return;
-        }
         try {
             setSaving(true);
-            const result = await requestEmailChange(token, newEmail.trim(), currentPassword);
+            const result = await requestEmailChange(newEmail.trim(), currentPassword);
             setSuccess(result.message);
             setNewEmail('');
             setCurrentPassword('');
-            applyProfile(await fetchProfile(token));
+            applyProfile(await fetchProfile());
         } catch (submitError) {
             const message = handleError(submitError);
             if (message) {

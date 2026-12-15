@@ -1,11 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Box, Button, Paper, Stack, TextField } from '@mui/material';
-import { useAuth } from '../../context/AuthContext';
 import { changePassword } from '../../services/account';
 import { useAccountErrorHandler } from '../../hooks/useAccountErrorHandler';
 
 const PasswordCard: React.FC = () => {
-    const { token, replaceToken } = useAuth();
     const handleError = useAccountErrorHandler();
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
@@ -36,15 +34,11 @@ const PasswordCard: React.FC = () => {
             setError('The new passwords do not match.');
             return;
         }
-        if (!token) {
-            return;
-        }
 
         try {
             setSaving(true);
-            const result = await changePassword(token, currentPassword, newPassword);
-            // The old token was revoked along with every other device; keep this one signed in.
-            replaceToken(result.token);
+            // The API revokes every earlier session and gives this browser a fresh session cookie.
+            const result = await changePassword(currentPassword, newPassword);
             setCurrentPassword('');
             setNewPassword('');
             setConfirmPassword('');

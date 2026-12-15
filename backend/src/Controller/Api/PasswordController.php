@@ -7,6 +7,7 @@ namespace App\Controller\Api;
 use App\Dto\ResetPasswordRequest;
 use App\Exception\ApiValidationException;
 use App\Repository\UserRepository;
+use App\Security\SessionCookie;
 use App\Service\AccountMailer;
 use App\Service\PasswordResetService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -82,7 +83,8 @@ final class PasswordController extends AbstractController
             return new JsonResponse(['message' => 'The password reset link is invalid or expired.'], Response::HTTP_BAD_REQUEST);
         }
 
-        return new JsonResponse(['message' => 'Password reset successful']);
+        // Every device is signed out, this browser too if it was signed in.
+        return SessionCookie::end(new JsonResponse(['message' => 'Password reset successful']));
     }
 
     private function rateLimitedResponse(int $retryAfterTimestamp): JsonResponse

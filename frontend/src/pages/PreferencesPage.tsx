@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { currencyOptions, updateProfile, type DefaultCurrency } from '../services/account';
 
 const PreferencesPage: React.FC = () => {
-    const { user, token, applyProfile } = useAuth();
+    const { user, applyProfile } = useAuth();
     const handleError = useAccountErrorHandler();
     const savedCurrency = user?.defaultCurrency ?? 'EUR';
     // null until the user picks one, so the saved currency shows as soon as the profile loads.
@@ -22,12 +22,9 @@ const PreferencesPage: React.FC = () => {
     const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError('');
-        if (!token) {
-            return;
-        }
         try {
             setSaving(true);
-            applyProfile(await updateProfile(token, { defaultCurrency: currency }));
+            applyProfile(await updateProfile({ defaultCurrency: currency }));
             setDraftCurrency(null);
             setSaved(true);
         } catch (saveError) {

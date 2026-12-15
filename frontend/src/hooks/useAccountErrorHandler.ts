@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../services/account';
 
 /**
- * Turns an API failure into a message to show. A 401 means the token was revoked or expired,
+ * Turns an API failure into a message to show. A 401 means the session was revoked or expired,
  * so the local session is cleared and the user is sent to sign in.
  */
 export function useAccountErrorHandler() {

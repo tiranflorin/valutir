@@ -18,11 +18,18 @@ type StorageItem = {
 /** Everything stored in the browser. All of it is strictly necessary, so none of it needs consent. */
 const storageItems: StorageItem[] = [
     {
-        name: 'valutir_auth_token',
+        name: '__Host-valutir_session',
+        kind: 'Cookie',
+        provider: 'ValuTir',
+        purpose: 'Keeps you signed in. Sent only to our API, and the page’s scripts can’t read it. Removed when you sign out.',
+        lifetime: '24 hours, or until you sign out',
+    },
+    {
+        name: 'valutir_signed_in',
         kind: 'Local storage',
         provider: 'ValuTir',
-        purpose: 'Keeps you signed in. Removed when you sign out.',
-        lifetime: 'Until you sign out; the token itself expires after 24 hours',
+        purpose: 'Notes that you signed in, so the app checks your session when you come back. Holds no personal data.',
+        lifetime: 'Until you sign out, or your session is found to have ended',
     },
     {
         name: 'valutir_dashboard_view',

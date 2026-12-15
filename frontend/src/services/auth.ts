@@ -1,5 +1,4 @@
-import { API_URL } from '../config';
-import { apiErrorMessage, type DefaultCurrency } from './account';
+import { apiRequest, type DefaultCurrency } from './account';
 
 export type LoginPayload = {
     email: string;
@@ -12,95 +11,40 @@ export type RegisterPayload = {
     password: string;
 };
 
+/** The signed-in account, from GET /api/profile. */
 export type AuthUser = {
     email: string;
-    name?: string;
-    roles?: string[];
-    /** Loaded from GET /api/profile once signed in. */
-    defaultCurrency?: DefaultCurrency;
-    timezone?: string;
-    remindersEnabled?: boolean;
-    pendingEmail?: string | null;
-    /** Unknown (undefined) until the profile loads. */
-    emailVerified?: boolean;
+    name: string;
+    admin: boolean;
+    defaultCurrency: DefaultCurrency;
+    timezone: string;
+    remindersEnabled: boolean;
+    pendingEmail: string | null;
+    emailVerified: boolean;
 };
 
-export async function loginRequest(payload: LoginPayload) {
-    const response = await fetch(`${API_URL}/api/login_check`, {
+/** Signs in: the API answers with the HttpOnly session cookie and no token in the body. */
+export const loginRequest = (payload: LoginPayload) =>
+    apiRequest<null>('/api/login_check', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            email: payload.email,
-            password: payload.password,
-        }),
+        body: { email: payload.email, password: payload.password },
+        fallbackError: 'Login failed',
     });
 
-    const data = await response.json().catch(() => ({}));
+export const registerRequest = (payload: RegisterPayload) =>
+    apiRequest<unknown>('/api/register', { method: 'POST', body: payload, fallbackError: 'Registration failed' });
 
-    if (!response.ok) {
-        throw new Error(data?.message || data?.error || 'Login failed');
-    }
-
-    return data as { token: string };
-}
-
-export async function registerRequest(payload: RegisterPayload) {
-    const response = await fetch(`${API_URL}/api/register`, {
+export const requestPasswordReset = (email: string) =>
+    apiRequest<unknown>('/api/reset-password/request', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: { email },
+        fallbackError: 'Password reset request failed',
     });
 
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-        throw new Error(apiErrorMessage(data, 'Registration failed'));
-    }
-
-    return data;
-}
-
-export async function requestPasswordReset(email: string) {
-    const response = await fetch(`${API_URL}/api/reset-password/request`, {
+/** Public: the emailed reset token is the credential. */
+export const submitNewPassword = (resetToken: string, newPassword: string) =>
+    apiRequest<unknown>('/api/reset-password/new', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: { token: resetToken, newPassword },
+        fallbackError: 'Password reset failed',
     });
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-        throw new Error(data?.message || data?.error || 'Password reset request failed');
-    }
-
-    return data;
-}
-
-export async function submitNewPassword(token: string, newPassword: string) {
-    const response = await fetch(`${API_URL}/api/reset-password/new`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, newPassword }),
-    });
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-        throw new Error(apiErrorMessage(data, 'Password reset failed'));
-    }
-
-    return data;
-}
-
-export function parseJwt(token: string): AuthUser | null {
-    try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        return {
-            email: payload.username,
-            roles: payload.roles || [],
-            name: payload.username?.split('@')?.[0] || 'User',
-        };
-    } catch {
-        return null;
-    }
-}

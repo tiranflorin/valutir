@@ -6,7 +6,7 @@ import { logoutEverywhereRequest } from '../../services/account';
 import { useAccountErrorHandler } from '../../hooks/useAccountErrorHandler';
 
 const SessionsCard: React.FC = () => {
-    const { token, clearSession } = useAuth();
+    const { clearSession } = useAuth();
     const navigate = useNavigate();
     const handleError = useAccountErrorHandler();
     const [error, setError] = useState('');
@@ -14,12 +14,9 @@ const SessionsCard: React.FC = () => {
 
     const signOutEverywhere = async () => {
         setError('');
-        if (!token) {
-            return;
-        }
         try {
             setWorking(true);
-            await logoutEverywhereRequest(token);
+            await logoutEverywhereRequest();
             clearSession();
             navigate('/login', { replace: true });
         } catch (requestError) {

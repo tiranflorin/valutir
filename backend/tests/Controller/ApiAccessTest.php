@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Tests\Support\AppRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -129,7 +130,7 @@ final class ApiAccessTest extends WebTestCase
 
     private function send(KernelBrowser $client, string $method, string $path, string $body): void
     {
-        $client->request($method, $path, server: ['CONTENT_TYPE' => 'application/json'], content: $body);
+        $client->request($method, $path, server: AppRequest::server($client), content: $body);
     }
 
     /**

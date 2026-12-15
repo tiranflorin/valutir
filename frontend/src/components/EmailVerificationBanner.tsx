@@ -8,7 +8,7 @@ import { resendEmailVerification } from '../services/account';
  * still loading (emailVerified undefined), so verified users never see it flash.
  */
 const EmailVerificationBanner: React.FC = () => {
-    const { isAuthenticated, token, user } = useAuth();
+    const { isAuthenticated, user } = useAuth();
     const [sending, setSending] = useState(false);
     const [result, setResult] = useState<{ severity: 'success' | 'error'; message: string } | null>(null);
 
@@ -17,12 +17,9 @@ const EmailVerificationBanner: React.FC = () => {
     }
 
     const resend = async () => {
-        if (!token) {
-            return;
-        }
         setSending(true);
         try {
-            const { message } = await resendEmailVerification(token);
+            const { message } = await resendEmailVerification();
             setResult({ severity: 'success', message });
         } catch (err) {
             setResult({ severity: 'error', message: err instanceof Error ? err.message : 'Unable to send a new confirmation link.' });

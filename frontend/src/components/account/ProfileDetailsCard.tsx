@@ -5,7 +5,7 @@ import { updateProfile } from '../../services/account';
 import { useAccountErrorHandler } from '../../hooks/useAccountErrorHandler';
 
 const ProfileDetailsCard: React.FC = () => {
-    const { user, token, applyProfile } = useAuth();
+    const { user, applyProfile } = useAuth();
     const handleError = useAccountErrorHandler();
     // null until the user edits the field, so the saved name shows as soon as the profile loads.
     const [draftName, setDraftName] = useState<string | null>(null);
@@ -21,12 +21,12 @@ const ProfileDetailsCard: React.FC = () => {
         event.preventDefault();
         setError('');
         setSuccess('');
-        if (!token || !trimmedName) {
+        if (!trimmedName) {
             return;
         }
         try {
             setSaving(true);
-            applyProfile(await updateProfile(token, { name: trimmedName }));
+            applyProfile(await updateProfile({ name: trimmedName }));
             setDraftName(null);
             setSuccess('Your name has been updated.');
         } catch (submitError) {

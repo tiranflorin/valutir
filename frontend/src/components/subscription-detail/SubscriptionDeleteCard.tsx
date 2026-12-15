@@ -9,7 +9,6 @@ import {
 } from '@mui/material';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import { deleteSubscription } from '../../services/subscriptions';
-import { useAuth } from '../../context/AuthContext';
 import { useAccountErrorHandler } from '../../hooks/useAccountErrorHandler';
 
 type Props = {
@@ -21,7 +20,6 @@ const SubscriptionDeleteCard: React.FC<Props> = ({
                                                      subscriptionId,
                                                      onDeleted,
                                                  }) => {
-    const { token } = useAuth();
     const errorMessage = useAccountErrorHandler();
     const [usedAndUseful, setUsedAndUseful] = useState<boolean | null>(null);
     const [step, setStep] = useState<1 | 2>(1);
@@ -38,7 +36,7 @@ const SubscriptionDeleteCard: React.FC<Props> = ({
             setDeleting(true);
             setError('');
 
-            await deleteSubscription(token, subscriptionId, usedAndUseful);
+            await deleteSubscription(subscriptionId, usedAndUseful);
             onDeleted();
         } catch (err) {
             const message = errorMessage(err);

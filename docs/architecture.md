@@ -52,7 +52,7 @@ Browser ──► https://valutir.app       Cloudflare Pages: React build (free)
    Amazon SES (email) · SSM Parameter Store (secrets) · ECR (images) · CloudWatch (logs, 30-day retention)
 ```
 
-The app and the API are on two hostnames, so the browser makes cross-origin calls. That already works: the API's CORS allows only `FRONTEND_URL` (`https://valutir.app`), and the CSP's `connect-src` comes from `VITE_API_URL` (`https://api.valutir.app`).
+The app and the API are on two hostnames, so the browser makes cross-origin calls. That already works: the API's CORS allows only `FRONTEND_URL` (`https://valutir.app`), with credentials, and the CSP's `connect-src` comes from `VITE_API_URL` (`https://api.valutir.app`). The two hostnames count as the same site, so the browser sends the `SameSite=Strict` session cookie, which stays on `api.valutir.app` (host-only).
 
 ## PHP runtime
 

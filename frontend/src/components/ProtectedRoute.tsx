@@ -3,10 +3,14 @@ import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { isAuthenticated } = useAuth();
+    const { status } = useAuth();
     const location = useLocation();
 
-    if (!isAuthenticated) {
+    // One request decides it (AuthContext); render nothing rather than a screen without its data.
+    if (status === 'loading') {
+        return null;
+    }
+    if (status === 'signedOut') {
         return <Navigate to="/login" replace state={{ from: location }} />;
     }
 

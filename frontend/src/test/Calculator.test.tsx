@@ -24,7 +24,7 @@ import {
     pendingCalculatorList,
 } from '../services/calculatorList';
 import { todayIsoDate } from '../utils/dates';
-import { bodyOf, callsTo, fakeJwt, mockApi, profile, signIn } from './api';
+import { bodyOf, callsTo, mockApi, profile, signIn } from './api';
 
 type Entry = string | { pathname: string; hash?: string; state?: unknown };
 const renderApp = (entry: Entry) => render(<MemoryRouter initialEntries={[entry]}><App /></MemoryRouter>);
@@ -210,7 +210,7 @@ describe('saving the calculator list', () => {
     it('adds the kept list on the first sign-in, in any tab, a month from today, skipping what is already there', async () => {
         keepCalculatorList(list);
         const calls = mockApi({
-            'POST /api/login_check': () => ({ status: 200, body: { token: fakeJwt() } }),
+            'POST /api/login_check': () => ({ status: 204 }),
             'GET /api/profile': () => ({ status: 200, body: profile() }),
             // A complete record, as the API sends it: the dashboard renders it after saving.
             'GET /api/subs': () => ({ status: 200, body: [{

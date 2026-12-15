@@ -11,9 +11,9 @@ use App\Dto\DeleteAccountRequest;
 use App\Dto\UpdateProfileRequest;
 use App\Entity\User;
 use App\Exception\ApiValidationException;
+use App\Security\SessionCookie;
 use App\Service\AccountService;
 use App\Service\EmailChangeService;
-use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -35,7 +35,7 @@ final class ProfileController extends AbstractController
         private readonly ValidatorInterface $validator,
         private readonly AccountService $accountService,
         private readonly EmailChangeService $emailChangeService,
-        private readonly JWTTokenManagerInterface $jwtManager,
+        private readonly SessionCookie $sessionCookie,
         #[Autowire(service: 'limiter.account_password_check')] private readonly RateLimiterFactory $passwordCheckLimiter,
         #[Autowire(service: 'limiter.email_change_confirm')] private readonly RateLimiterFactory $emailConfirmLimiter,
     ) {
@@ -57,7 +57,7 @@ final class ProfileController extends AbstractController
     }
 
     #[Route('/password', name: 'api_profile_change_password', methods: ['PATCH'])]
-    public function changePassword(#[CurrentUser] User $user, Request $request): JsonResponse
+    public function changePassword(#[CurrentUser] User $user, Request $request): Response
     {
         if (null !== $tooMany = $this->rejectIfTooManyPasswordFailures($user)) {
             return $tooMany;
@@ -69,11 +69,8 @@ final class ProfileController extends AbstractController
 
         $this->accountService->changePassword($user, (string) $dto->newPassword);
 
-        // Other devices are signed out; keep this one signed in with a fresh token.
-        return $this->json([
-            'message' => 'Password updated. Other devices have been signed out.',
-            'token' => $this->jwtManager->create($user),
-        ]);
+        // Other devices are signed out; keep this one signed in with a fresh session cookie.
+        return $this->sessionCookie->start($user, ['message' => 'Password updated. Other devices have been signed out.']);
     }
 
     #[Route('/email', name: 'api_profile_change_email', methods: ['POST'])]
@@ -115,7 +112,8 @@ final class ProfileController extends AbstractController
             return $this->json(['message' => 'The confirmation link is invalid or expired.'], Response::HTTP_BAD_REQUEST);
         }
 
-        return $this->json(['message' => 'Your email address has been updated. Sign in with your new address.']);
+        // Every device is signed out, this browser too if it was signed in.
+        return SessionCookie::end($this->json(['message' => 'Your email address has been updated. Sign in with your new address.']));
     }
 
     #[Route('', name: 'api_profile_delete', methods: ['DELETE'])]
@@ -131,7 +129,7 @@ final class ProfileController extends AbstractController
 
         $this->accountService->deleteAccount($user);
 
-        return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+        return SessionCookie::end(new JsonResponse(null, Response::HTTP_NO_CONTENT));
     }
 
     /**

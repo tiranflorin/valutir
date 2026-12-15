@@ -20,7 +20,7 @@ import { readDashboardView } from '../utils/dashboardView';
 
 const AddSubscriptionPage: React.FC = () => {
     const navigate = useNavigate();
-    const { token, user } = useAuth();
+    const { user } = useAuth();
     const errorMessage = useAccountErrorHandler();
 
     const [values, setValues] = useState<SubscriptionFormValues>({
@@ -52,10 +52,6 @@ const AddSubscriptionPage: React.FC = () => {
     const billingDateLabel = isTrial ? 'First charge date' : 'Next billing date';
 
     const handleSubmit = async () => {
-        if (!token) {
-            setError('You are not authenticated.');
-            return;
-        }
 
         if (!values.serviceName.trim()) {
             setError('Service name is required.');
@@ -87,7 +83,7 @@ const AddSubscriptionPage: React.FC = () => {
             setSubmitting(true);
             setError('');
 
-            await createSubscription(token, {
+            await createSubscription({
                 serviceName: values.serviceName.trim(),
                 amount: Number(values.amount),
                 currency: values.currency,

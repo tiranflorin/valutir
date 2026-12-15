@@ -34,6 +34,7 @@ final class AccountServiceTest extends TestCase
         self::assertSame([
             'email' => 'ada@example.test',
             'emailVerified' => false,
+            'admin' => false,
             'name' => 'Ada',
             'defaultCurrency' => 'EUR',
             'timezone' => 'Europe/Berlin',

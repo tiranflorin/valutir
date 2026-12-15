@@ -30,6 +30,7 @@ final readonly class AccountService
         return [
             'email' => $user->getUserIdentifier(),
             'emailVerified' => $user->isEmailVerified(),
+            'admin' => \in_array(User::ROLE_ADMIN, $user->getRoles(), true),
             'name' => $user->getName(),
             'defaultCurrency' => $user->getDefaultCurrency(),
             'timezone' => $user->getTimezone(),

@@ -17,7 +17,7 @@ const VerifyEmailPage: React.FC = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const { mode } = useAppTheme();
-    const { isAuthenticated, token: sessionToken, applyProfile } = useAuth();
+    const { isAuthenticated, applyProfile } = useAuth();
     const token = searchParams.get('token') ?? '';
     const [status, setStatus] = useState<Status>(token ? 'verifying' : 'failed');
     const [message, setMessage] = useState(token ? '' : 'This verification link is missing its token.');
@@ -34,15 +34,15 @@ const VerifyEmailPage: React.FC = () => {
                 setMessage(result.message);
                 setStatus('verified');
                 // Signed in here too: refresh the account so the banner goes away.
-                if (sessionToken) {
-                    applyProfile(await fetchProfile(sessionToken));
+                if (isAuthenticated) {
+                    applyProfile(await fetchProfile());
                 }
             })
             .catch((error: unknown) => {
                 setMessage(error instanceof Error ? error.message : 'This verification link is invalid or expired.');
                 setStatus('failed');
             });
-    }, [token, sessionToken, applyProfile]);
+    }, [token, isAuthenticated, applyProfile]);
 
     const next = isAuthenticated ? '/my-subs' : '/login';
 

@@ -36,13 +36,13 @@ const unlockFeatures = [
 ];
 
 const PlansPage: React.FC = () => {
-    const { isAuthenticated, token, user } = useAuth();
+    const { isAuthenticated, user } = useAuth();
     // The server refuses checkout too; this just explains why before the click.
     const emailUnverified = user?.emailVerified === false;
     const [searchParams, setSearchParams] = useSearchParams();
     const [loadedStatus, setStatus] = useState<BillingStatus | null>(null);
     // A status loaded for an earlier session is never shown after sign-out.
-    const status = token ? loadedStatus : null;
+    const status = isAuthenticated ? loadedStatus : null;
     const [error, setError] = useState('');
     const [redirecting, setRedirecting] = useState(false);
     const [returnState, setReturnState] = useState<ReturnState>(() => {
@@ -61,7 +61,7 @@ const PlansPage: React.FC = () => {
     }, [searchParams, setSearchParams]);
 
     useEffect(() => {
-        if (!token) {
+        if (!isAuthenticated) {
             return undefined;
         }
         let cancelled = false;
@@ -69,7 +69,7 @@ const PlansPage: React.FC = () => {
         // Only the server's webhook unlocks an account, so after Stripe redirects back we wait for it.
         const load = async (attempt: number) => {
             try {
-                const next = await fetchBillingStatus(token);
+                const next = await fetchBillingStatus();
                 if (cancelled) {
                     return;
                 }
@@ -96,16 +96,16 @@ const PlansPage: React.FC = () => {
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [token, returnState]);
+    }, [isAuthenticated, returnState]);
 
     const handleUpgrade = async () => {
-        if (!token) {
+        if (!isAuthenticated) {
             return;
         }
         setError('');
         setRedirecting(true);
         try {
-            window.location.assign(await startCheckout(token));
+            window.location.assign(await startCheckout());
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Unable to start the payment. Please try again later.');
             setRedirecting(false);

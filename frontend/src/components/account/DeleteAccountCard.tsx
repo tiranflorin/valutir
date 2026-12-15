@@ -6,7 +6,7 @@ import { deleteAccount } from '../../services/account';
 import { useAccountErrorHandler } from '../../hooks/useAccountErrorHandler';
 
 const DeleteAccountCard: React.FC = () => {
-    const { token, clearSession } = useAuth();
+    const { clearSession } = useAuth();
     const navigate = useNavigate();
     const handleError = useAccountErrorHandler();
     const [currentPassword, setCurrentPassword] = useState('');
@@ -17,12 +17,12 @@ const DeleteAccountCard: React.FC = () => {
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError('');
-        if (!token || !confirmed) {
+        if (!confirmed) {
             return;
         }
         try {
             setDeleting(true);
-            await deleteAccount(token, currentPassword);
+            await deleteAccount(currentPassword);
             clearSession();
             navigate('/', { replace: true });
         } catch (submitError) {

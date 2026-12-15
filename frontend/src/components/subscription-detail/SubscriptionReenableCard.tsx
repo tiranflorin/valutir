@@ -10,7 +10,6 @@ import {
 } from '@mui/material';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import AppSurfaceCard from '../AppSurfaceCard';
-import { useAuth } from '../../context/AuthContext';
 import { useAccountErrorHandler } from '../../hooks/useAccountErrorHandler';
 import { nextChargeOnOrAfter } from '../../utils/buildRecurringOccurrences';
 import { isAfterToday, todayIsoDate } from '../../utils/dates';
@@ -27,7 +26,6 @@ const SubscriptionReenableCard: React.FC<Props> = ({
                                                        subscription,
                                                        onReenabled,
                                                    }) => {
-    const { token } = useAuth();
     const errorMessage = useAccountErrorHandler();
     const [wasReenabled, setWasReenabled] = useState<boolean | null>(null);
     const [reenabledFromDate, setReenabledFromDate] = useState('');
@@ -69,7 +67,7 @@ const SubscriptionReenableCard: React.FC<Props> = ({
             setSaving(true);
             setError('');
 
-            onReenabled(await updateSubscription(token, subscription, {
+            onReenabled(await updateSubscription(subscription, {
                 amount: Number(reenabledPrice),
                 nextBillingDate,
                 status: 'active',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Tests\Support\AppRequest;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -45,7 +46,7 @@ final class PasswordResetControllerTest extends WebTestCase
         $client->request(
             'POST',
             '/api/reset-password/new',
-            server: ['CONTENT_TYPE' => 'application/json'],
+            server: AppRequest::server($client),
             content: json_encode($payload, \JSON_THROW_ON_ERROR),
         );
     }

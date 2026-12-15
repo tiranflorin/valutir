@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Service\TurnstileVerificationService;
+use App\Tests\Support\AppRequest;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -67,7 +68,7 @@ final class ContactControllerTest extends WebTestCase
         $client->request(
             'POST',
             '/api/contact',
-            server: ['CONTENT_TYPE' => 'application/json'],
+            server: AppRequest::server($client),
             content: json_encode([
                 'email' => 'sender@example.test',
                 'message' => 'Please add dark mode.',

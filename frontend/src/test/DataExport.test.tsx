@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import ProfilePage from '../pages/ProfilePage';
 import MySubscriptionsPage from '../pages/MySubscriptionsPage';
 import { attachmentFilename } from '../services/account';
-import { authHeader, callsTo, mockApi, profile, signIn, STORAGE_KEY } from './api';
+import { callsTo, mockApi, profile, sendsSession, signIn, SIGNED_IN_KEY } from './api';
 import { renderWithMemoryRoute } from './test-utils';
 
 const JSON_FILE = 'attachment; filename=valutir-export-2026-11-06.json';
@@ -40,7 +40,7 @@ describe('Download my data', () => {
         vi.restoreAllMocks();
     });
 
-    it('downloads the JSON copy with the token and the server’s file name', async () => {
+    it('downloads the JSON copy with the session and the server’s file name', async () => {
         const calls = exportApi();
         const downloads = captureDownloads();
         const user = userEvent.setup();
@@ -50,7 +50,7 @@ describe('Download my data', () => {
 
         expect(await screen.findByText('Your data file is downloading.')).toBeInTheDocument();
         const [call] = callsTo(calls, 'GET /api/profile/export');
-        expect(authHeader(call)).toMatch(/^Bearer /);
+        expect(sendsSession(call)).toBe(true);
         expect(downloads).toEqual(['valutir-export-2026-11-06.json']);
     });
 
@@ -79,7 +79,7 @@ describe('Download my data', () => {
         expect(downloads).toEqual([]);
     });
 
-    it('signs out when the token was revoked', async () => {
+    it('signs out when the session was revoked', async () => {
         exportApi({ 'GET /api/profile/export': () => ({ status: 401, body: { message: 'Invalid JWT Token' } }) });
         captureDownloads();
         const user = userEvent.setup();
@@ -87,7 +87,7 @@ describe('Download my data', () => {
 
         await user.click(await screen.findByRole('button', { name: /download all my data/i }));
 
-        await vi.waitFor(() => expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull());
+        await vi.waitFor(() => expect(window.localStorage.getItem(SIGNED_IN_KEY)).toBeNull());
     });
 
     it('exports only the current view from the dashboard', async () => {

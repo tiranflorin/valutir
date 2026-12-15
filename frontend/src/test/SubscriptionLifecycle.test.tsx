@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router';
 import App from '../App';
 import type { SubscriptionRecord } from '../types/subscription';
 import { todayIsoDate } from '../utils/dates';
-import { STORAGE_KEY, authHeader, bodyOf, callsTo, mockApi, profile, signIn, type Handlers } from './api';
+import { SIGNED_IN_KEY, bodyOf, callsTo, mockApi, profile, sendsSession, signIn, type Handlers } from './api';
 
 const daysFromToday = (days: number) => {
     const date = new Date();
@@ -83,7 +83,7 @@ describe('adding a subscription', () => {
 
         expect(await screen.findByRole('row', { name: /netflix/i })).toBeInTheDocument();
         const [create] = callsTo(calls, 'POST /api/subs');
-        expect(authHeader(create)).toMatch(/^Bearer /);
+        expect(sendsSession(create)).toBe(true);
         expect(bodyOf(create)).toMatchObject({
             serviceName: 'Netflix', amount: 13.99, currency: 'EUR', billingCadence: 'monthly', status: 'active',
             startedAt: todayIsoDate(), nextBillingDate: todayIsoDate(), trialEndsAt: null, cancelledAt: null,
@@ -96,7 +96,7 @@ describe('adding a subscription', () => {
         const calls = fakeBackend([]);
         renderApp('/subscriptions/new');
 
-        expect(screen.getByLabelText(/next billing date/i)).toHaveAttribute('min', todayIsoDate());
+        expect(await screen.findByLabelText(/next billing date/i)).toHaveAttribute('min', todayIsoDate());
         fireEvent.change(screen.getByLabelText(/service name/i), { target: { value: 'Netflix' } });
         fireEvent.change(screen.getByLabelText(/price/i), { target: { value: '9.99' } });
         fireEvent.change(screen.getByLabelText(/next billing date/i), { target: { value: '2020-01-01' } });
@@ -289,6 +289,6 @@ describe('managing a subscription from its detail page', () => {
         renderApp('/subscriptions/1');
 
         expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
-        expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+        expect(window.localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
     });
 });

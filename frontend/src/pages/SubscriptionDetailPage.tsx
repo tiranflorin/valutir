@@ -14,14 +14,12 @@ import SubscriptionInfoCard from '../components/subscription-detail/Subscription
 import SubscriptionPriceHistoryCard from '../components/subscription-detail/SubscriptionPriceHistoryCard';
 import SubscriptionReenableCard from '../components/subscription-detail/SubscriptionReenableCard';
 import SubscriptionReviewFlagCard from '../components/subscription-detail/SubscriptionReviewFlagCard';
-import { useAuth } from '../context/AuthContext';
 import { useAccountErrorHandler } from '../hooks/useAccountErrorHandler';
 import { fetchSubscription, toCardModel } from '../services/subscriptions';
 
 const SubscriptionDetailPage: React.FC = () => {
     const navigate = useNavigate();
     const { subscriptionId } = useParams();
-    const { token } = useAuth();
     const errorMessage = useAccountErrorHandler();
 
     const [subscription, setSubscription] = useState<SubscriptionCardModel | null>(null);
@@ -30,13 +28,13 @@ const SubscriptionDetailPage: React.FC = () => {
     const [isEditMode, setIsEditMode] = useState(false);
     const [isCancelMode, setIsCancelMode] = useState(false);
 
-    // Nothing to load without a token or an id: say why instead.
-    const missing = !token ? 'You are not authenticated.' : !subscriptionId || subscriptionId === 'new' ? 'Missing subscription id.' : null;
+    // Nothing to load without an id: say why instead.
+    const missing = !subscriptionId || subscriptionId === 'new' ? 'Missing subscription id.' : null;
 
     useEffect(() => {
-        if (!token || !subscriptionId || missing) return undefined;
+        if (!subscriptionId || missing) return undefined;
         let cancelled = false;
-        fetchSubscription(token, subscriptionId).then(
+        fetchSubscription(subscriptionId).then(
             (record) => {
                 if (!cancelled) setSubscription(toCardModel(record));
             },
@@ -50,7 +48,7 @@ const SubscriptionDetailPage: React.FC = () => {
         return () => {
             cancelled = true;
         };
-    }, [token, subscriptionId, missing, errorMessage]);
+    }, [subscriptionId, missing, errorMessage]);
 
     const handleSaved = (updatedSubscription: SubscriptionRecord) => {
         setSubscription(toCardModel(updatedSubscription));

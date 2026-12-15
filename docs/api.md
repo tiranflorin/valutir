@@ -1,6 +1,6 @@
 # API
 
-Send `Authorization: Bearer <token>` with authenticated requests. Errors are always JSON; validation failures return 422 with per-field `errors`.
+Signing in (`POST /api/login_check`) sets the HttpOnly `__Host-valutir_session` cookie; send it with authenticated requests (`credentials: 'include'`). `POST`, `PUT`, `PATCH` and `DELETE` requests need `Origin` set to the app's origin (`FRONTEND_URL`), except the Stripe webhook and one-click unsubscribe. Errors are always JSON; validation failures return 422 with per-field `errors`.
 
 - **Public:** `POST /api/register`, `POST /api/register/verify-email` (link token), `POST /api/login_check`, `POST /api/contact`, `POST /api/reset-password/request`, `POST /api/reset-password/new`, `POST /api/profile/email/confirm` (link token), `POST /api/reminders/unsubscribe` (signed link token), `POST /api/billing/webhook` (Stripe-signed), and `GET /health`.
 - **Account (authenticated):** `GET`/`PATCH`/`DELETE /api/profile`, `PATCH /api/profile/password`, `POST /api/profile/email`, `POST /api/profile/email/verification` (resend the confirmation link), `GET /api/profile/export` (all of the user's data as a JSON download), `GET /api/profile/export/subscriptions.csv` (current subscriptions as CSV; optional `?view=personal|business`), `POST /api/logout`, `POST /api/logout/all`.

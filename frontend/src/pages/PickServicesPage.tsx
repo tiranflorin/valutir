@@ -65,7 +65,7 @@ const ServiceOption = memo(function ServiceOption({ service, checked, disabled, 
  */
 const PickServicesPage: React.FC = () => {
     const navigate = useNavigate();
-    const { token, user } = useAuth();
+    const { user } = useAuth();
     const errorMessage = useAccountErrorHandler();
     const [query, setQuery] = useState('');
     const [picked, setPicked] = useState<string[]>([]);
@@ -118,7 +118,7 @@ const PickServicesPage: React.FC = () => {
         try {
             for (const service of pickedServices) {
                 const row = rows[service.name];
-                await createSubscription(token, {
+                await createSubscription({
                     serviceName: service.name,
                     amount: Number(row.amount),
                     currency,

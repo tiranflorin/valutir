@@ -15,17 +15,17 @@ import { ApiError } from '../../services/account';
  * from the browser before saving, so a second tab or React's double effects can't add it twice.
  */
 const CalculatorListSaver: React.FC = () => {
-    const { token, clearSession } = useAuth();
+    const { isAuthenticated, clearSession } = useAuth();
     const navigate = useNavigate();
     const { key } = useLocation();
 
     useEffect(() => {
-        if (!token) return;
+        if (!isAuthenticated) return;
         const list = pendingCalculatorList();
         if (!list) return;
         forgetCalculatorList();
 
-        saveCalculatorList(token, list)
+        saveCalculatorList(list)
             .then((calculatorSaved) => navigate('/my-subs', { replace: true, state: { calculatorSaved } }))
             .catch((error: unknown) => {
                 if (error instanceof ApiError && error.status === 401) {
@@ -42,7 +42,7 @@ const CalculatorListSaver: React.FC = () => {
                 navigate('/my-subs', { replace: true, state: { calculatorSaved } });
             });
         // `key` re-checks after every navigation, e.g. "Save it free" while already signed in.
-    }, [token, key, clearSession, navigate]);
+    }, [isAuthenticated, key, clearSession, navigate]);
 
     return null;
 };

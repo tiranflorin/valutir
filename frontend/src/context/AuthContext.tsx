@@ -1,30 +1,43 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { loginRequest, parseJwt, type AuthUser } from '../services/auth';
+import React, { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { loginRequest, type AuthUser } from '../services/auth';
 import { ApiError, fetchProfile, logoutRequest, type AccountProfile } from '../services/account';
 
+/**
+ * `loading`: this browser may hold a session cookie, and the API hasn't answered yet. Screens that
+ * need an account wait; public pages render as signed out meanwhile.
+ */
+export type AuthStatus = 'loading' | 'signedIn' | 'signedOut';
+
 type AuthContextValue = {
+    status: AuthStatus;
     user: AuthUser | null;
-    token: string | null;
     isAuthenticated: boolean;
     login: (email: string, password: string) => Promise<void>;
-    /** Revokes the current token on the server (best effort) and clears the local session. */
-    logout: () => void;
-    /** Clears the local session only, e.g. after the server already invalidated the token. */
+    /**
+     * Ends the session on the server, then here. Rejects and stays signed in when the server can't be
+     * reached: only its response can remove the HttpOnly cookie.
+     */
+    logout: () => Promise<void>;
+    /** Clears the local session only, e.g. after the server already ended it. */
     clearSession: () => void;
-    /** Stores a freshly issued token, e.g. after a password change signed out other devices. */
-    replaceToken: (token: string) => void;
     /** Applies profile data returned by the API. */
     applyProfile: (profile: AccountProfile) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const STORAGE_KEY = 'valutir_auth_token';
+/**
+ * The sign-in token lives in an HttpOnly cookie that scripts can't read. This flag only says the browser
+ * signed in, so signed-out visitors don't ask the API who they are on every page.
+ */
+const SIGNED_IN_KEY = 'valutir_signed_in';
+/** Where the token was kept before it moved to the cookie; removed on sight. */
+const LEGACY_TOKEN_KEY = 'valutir_auth_token';
 
-const mergeProfile = (user: AuthUser | null, profile: AccountProfile): AuthUser => ({
-    ...user,
+const userOf = (profile: AccountProfile): AuthUser => ({
     email: profile.email,
-    name: profile.name ?? user?.name,
+    name: profile.name ?? profile.email.split('@')[0],
+    admin: profile.admin,
     defaultCurrency: profile.defaultCurrency,
     timezone: profile.timezone,
     remindersEnabled: profile.remindersEnabled,
@@ -32,107 +45,91 @@ const mergeProfile = (user: AuthUser | null, profile: AccountProfile): AuthUser 
     emailVerified: profile.emailVerified,
 });
 
-/** The session saved in this browser, if its token is still readable. A broken token is discarded. */
-const readStoredSession = (): { token: string; user: AuthUser } | null => {
+const initialStatus = (): AuthStatus => {
     // Prerendering at build time (src/entry-server.tsx) runs without a browser: signed out.
     if (typeof window === 'undefined') {
-        return null;
+        return 'signedOut';
     }
-    const storedToken = window.localStorage.getItem(STORAGE_KEY);
-    if (!storedToken) {
-        return null;
-    }
-    const storedUser = parseJwt(storedToken);
-    if (!storedUser) {
-        window.localStorage.removeItem(STORAGE_KEY);
-        return null;
-    }
+    window.localStorage.removeItem(LEGACY_TOKEN_KEY);
 
-    return { token: storedToken, user: storedUser };
+    return window.localStorage.getItem(SIGNED_IN_KEY) === '1' ? 'loading' : 'signedOut';
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    // Read once on mount, so the session is known from the first render (no loading phase).
-    const [storedSession] = useState(readStoredSession);
-    const [token, setToken] = useState<string | null>(storedSession?.token ?? null);
-    const [user, setUser] = useState<AuthUser | null>(storedSession?.user ?? null);
+    const [status, setStatus] = useState<AuthStatus>(initialStatus);
+    const [user, setUser] = useState<AuthUser | null>(null);
 
     const clearSession = useCallback(() => {
-        window.localStorage.removeItem(STORAGE_KEY);
-        setToken(null);
+        window.localStorage.removeItem(SIGNED_IN_KEY);
         setUser(null);
+        setStatus('signedOut');
     }, []);
 
-    const startSession = useCallback((newToken: string) => {
-        const parsedUser = parseJwt(newToken);
-        if (!parsedUser) {
-            clearSession();
-            return false;
-        }
-        window.localStorage.setItem(STORAGE_KEY, newToken);
-        setToken(newToken);
-        setUser((current) => (current && current.email === parsedUser.email ? { ...parsedUser, ...current } : parsedUser));
+    const applyProfile = useCallback((profile: AccountProfile) => {
+        window.localStorage.setItem(SIGNED_IN_KEY, '1');
+        setUser(userOf(profile));
+        setStatus('signedIn');
+    }, []);
 
-        return true;
-    }, [clearSession]);
-
-    // Load the real account details (name, currency, pending email) for the current token.
+    // A returning visitor: ask the API whether the session cookie still works.
     useEffect(() => {
-        if (!token) {
+        if (status !== 'loading') {
             return;
         }
         let cancelled = false;
-        fetchProfile(token)
+        fetchProfile()
             .then((profile) => {
                 if (!cancelled) {
-                    setUser((current) => mergeProfile(current, profile));
+                    applyProfile(profile);
                 }
             })
             .catch((error: unknown) => {
-                // A revoked or expired token: the session is over.
-                if (!cancelled && error instanceof ApiError && error.status === 401) {
+                if (cancelled) {
+                    return;
+                }
+                if (error instanceof ApiError && error.status === 401) {
                     clearSession();
+                } else {
+                    // The API couldn't be reached: show the signed-out site, and ask again on the next visit.
+                    setStatus('signedOut');
                 }
             });
 
         return () => {
             cancelled = true;
         };
-    }, [token, clearSession]);
+    }, [status, applyProfile, clearSession]);
 
     const login = useCallback(async (email: string, password: string) => {
-        const result = await loginRequest({ email, password });
-        startSession(result.token);
-    }, [startSession]);
+        await loginRequest({ email, password });
+        applyProfile(await fetchProfile());
+    }, [applyProfile]);
 
-    const logout = useCallback(() => {
-        if (token) {
-            // Fire and forget: the local session ends either way.
-            void logoutRequest(token).catch(() => undefined);
+    const logout = useCallback(async () => {
+        try {
+            await logoutRequest();
+        } catch (error) {
+            // 401: the session had already ended, and the API expired its cookie.
+            if (!(error instanceof ApiError && error.status === 401)) {
+                throw error;
+            }
         }
-        clearSession();
-    }, [token, clearSession]);
-
-    const replaceToken = useCallback((newToken: string) => {
-        startSession(newToken);
-    }, [startSession]);
-
-    const applyProfile = useCallback((profile: AccountProfile) => {
-        setUser((current) => mergeProfile(current, profile));
-    }, []);
+        // The router navigates in a transition. Clearing in one too lets a caller's navigate() land in the
+        // same render; otherwise ProtectedRoute redirects to /login first.
+        startTransition(clearSession);
+    }, [clearSession]);
 
     const value = useMemo(
         () => ({
+            status,
             user,
-            token,
-            isAuthenticated: !!token,
+            isAuthenticated: status === 'signedIn',
             login,
             logout,
             clearSession,
-            replaceToken,
             applyProfile,
         }),
-        [user, token, login, logout, clearSession, replaceToken, applyProfile]
+        [status, user, login, logout, clearSession, applyProfile]
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

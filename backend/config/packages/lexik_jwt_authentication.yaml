@@ -3,6 +3,23 @@ lexik_jwt_authentication:
     public_key: '%env(resolve:JWT_PUBLIC_KEY)%'
     pass_phrase: '%env(JWT_PASSPHRASE)%'
     token_ttl: 86400  # 24 hours in seconds
+    # The token travels only in an HttpOnly cookie, so page scripts can never read it (App\Security\SessionCookie).
+    # The cookie name here and in token_extractors must equal SessionCookie::NAME (SessionCookieTest checks it).
+    # "__Host-" makes the browser refuse it unless it is Secure, host-only and on Path=/.
+    set_cookies:
+        __Host-valutir_session:
+            samesite: strict
+            path: /
+            domain: ~
+            secure: true
+            httpOnly: true
+    remove_token_from_body_when_cookies_used: true
+    token_extractors:
+        authorization_header:
+            enabled: false
+        cookie:
+            enabled: true
+            name: __Host-valutir_session
     # Single-device logout (POST /api/logout) stores revoked token IDs until they expire.
     # The pool is PostgreSQL-backed (see cache.yaml) so revocations survive deploys and are
     # shared by every backend instance.

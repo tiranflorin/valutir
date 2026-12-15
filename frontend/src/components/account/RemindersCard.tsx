@@ -24,7 +24,7 @@ const allTimezones = (): string[] => {
 };
 
 const RemindersCard: React.FC = () => {
-    const { user, token, applyProfile } = useAuth();
+    const { user, applyProfile } = useAuth();
     const handleError = useAccountErrorHandler();
     const savedTimezone = user?.timezone ?? DEFAULT_TIMEZONE;
     const remindersEnabled = user?.remindersEnabled ?? true;
@@ -44,12 +44,9 @@ const RemindersCard: React.FC = () => {
     const save = async (changes: { timezone?: string; remindersEnabled?: boolean }, message: string) => {
         setError('');
         setSuccess('');
-        if (!token) {
-            return;
-        }
         try {
             setSaving(true);
-            applyProfile(await updateProfile(token, changes));
+            applyProfile(await updateProfile(changes));
             setDraftTimezone(null);
             setSuccess(message);
         } catch (saveError) {

@@ -56,11 +56,10 @@ export type AdminAccount = {
     purchases: AdminPurchase[];
 };
 
-export const fetchAdminOverview = (token: string | null) =>
-    apiRequest<AdminOverview>('/api/admin/overview', { token, fallbackError: 'Unable to load the admin overview.' });
+export const fetchAdminOverview = () =>
+    apiRequest<AdminOverview>('/api/admin/overview', { fallbackError: 'Unable to load the admin overview.' });
 
-export const lookUpAccount = (token: string | null, email: string) =>
+export const lookUpAccount = (email: string) =>
     apiRequest<AdminAccount>(`/api/admin/accounts?email=${encodeURIComponent(email.trim())}`, {
-        token,
         fallbackError: 'Unable to look up that account.',
     });

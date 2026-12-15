@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Alert, Button, Paper } from '@mui/material';
-import { useAuth } from '../../context/AuthContext';
 import { useAccountErrorHandler } from '../../hooks/useAccountErrorHandler';
 import { removePriceChange } from '../../services/subscriptions';
 import type { SubscriptionCardModel, SubscriptionRecord } from '../../types/subscription';
@@ -19,7 +18,6 @@ const dayLabel = (iso: string) =>
  * year. Hidden until there is one. A change that was only a typo fix can be removed.
  */
 const SubscriptionPriceHistoryCard: React.FC<Props> = ({ subscription, onUpdated }) => {
-    const { token } = useAuth();
     const errorMessage = useAccountErrorHandler();
     const [removing, setRemoving] = useState<number | null>(null);
     const [error, setError] = useState('');
@@ -30,7 +28,7 @@ const SubscriptionPriceHistoryCard: React.FC<Props> = ({ subscription, onUpdated
         setError('');
         setRemoving(changeId);
         try {
-            onUpdated(await removePriceChange(token, subscription.id, changeId));
+            onUpdated(await removePriceChange(subscription.id, changeId));
         } catch (err) {
             const message = errorMessage(err);
             if (message !== null) setError(message);

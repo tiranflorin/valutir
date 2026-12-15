@@ -7,7 +7,6 @@ import { Link as RouterLink } from 'react-router';
 import AppFooter from '../components/AppFooter';
 import AppHeader from '../components/AppHeader';
 import ServiceIcon from '../components/ServiceIcon';
-import { useAuth } from '../context/AuthContext';
 import { useAccountErrorHandler } from '../hooks/useAccountErrorHandler';
 import { usePaidFeatures } from '../hooks/usePaidFeatures';
 import { type BusinessCharge, fetchAccountantExport, fetchBusinessMonth, setInvoiceFiled } from '../services/business';
@@ -32,7 +31,6 @@ const dueLabel = (date: string) => {
  * saved or sent to the accountant, and the accountant export (paid).
  */
 const InvoicesPage: React.FC = () => {
-    const { token } = useAuth();
     const handleError = useAccountErrorHandler();
     const [currentMonth] = useState(() => yearMonthOf(new Date()));
     const [month, setMonth] = useState(currentMonth);
@@ -45,9 +43,8 @@ const InvoicesPage: React.FC = () => {
     const [exportError, setExportError] = useState('');
 
     useEffect(() => {
-        if (!token) return undefined;
         let active = true;
-        fetchBusinessMonth(token, month)
+        fetchBusinessMonth(month)
             .then((data) => active && setLoaded({ month, charges: data.charges }))
             .catch((requestError: unknown) => {
                 const message = handleError(requestError);
@@ -56,10 +53,9 @@ const InvoicesPage: React.FC = () => {
         return () => {
             active = false;
         };
-    }, [token, month, handleError]);
+    }, [month, handleError]);
 
     const toggle = useCallback(async (charge: BusinessCharge, filed: boolean) => {
-        if (!token) return;
         const update = (value: boolean) => setLoaded((current) => current && {
             ...current,
             charges: current.charges.map((item) => (
@@ -69,13 +65,13 @@ const InvoicesPage: React.FC = () => {
         update(filed);
         setError('');
         try {
-            await setInvoiceFiled(token, charge, filed);
+            await setInvoiceFiled(charge, filed);
         } catch (requestError) {
             update(!filed);
             const message = handleError(requestError);
             if (message) setError(message);
         }
-    }, [token, handleError]);
+    }, [handleError]);
 
     const changeMonth = (next: string) => {
         setError('');
@@ -84,13 +80,12 @@ const InvoicesPage: React.FC = () => {
 
     const quarter = quarterOf(month, currentMonth);
     const download = async (kind: 'month' | 'quarter') => {
-        if (!token) return;
         setExporting(kind);
         setExportError('');
         try {
             const { blob, filename } = kind === 'month'
-                ? await fetchAccountantExport(token, month, month)
-                : await fetchAccountantExport(token, quarter.from, quarter.to);
+                ? await fetchAccountantExport(month, month)
+                : await fetchAccountantExport(quarter.from, quarter.to);
             saveFile(blob, filename);
         } catch (requestError) {
             const message = handleError(requestError);

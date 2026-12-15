@@ -15,7 +15,7 @@ describe('legal pages', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Privacy policy' })).toBeInTheDocument();
         const cookies = screen.getByRole('heading', { name: '7. Cookies and browser storage' }).closest('section') as HTMLElement;
         // Keep in sync with the keys in AuthContext and MySubscriptionsPage (AGENTS.md: update this page first).
-        for (const name of ['valutir_auth_token', 'valutir_dashboard_view', 'cf_clearance, __cf_bm', 'Stripe cookies']) {
+        for (const name of ['__Host-valutir_session', 'valutir_signed_in', 'valutir_dashboard_view', 'cf_clearance, __cf_bm', 'Stripe cookies']) {
             expect(within(cookies).getByText(name)).toBeInTheDocument();
         }
     });
