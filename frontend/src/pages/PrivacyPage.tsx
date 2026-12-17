@@ -56,8 +56,8 @@ const storageItems: StorageItem[] = [
         name: 'cf_clearance, __cf_bm',
         kind: 'Cookies',
         provider: 'Cloudflare',
-        purpose: 'Bot and abuse protection: on the contact form (Turnstile) and, when bot protection is on, in front of our API.',
-        lifetime: 'From 30 minutes up to about a day',
+        purpose: 'Bot and abuse protection. Cloudflare may set them when it checks that a visitor is human: on the contact form (Turnstile), or in front of our website and API.',
+        lifetime: '30 minutes by default; __cf_bm is renewed while you’re active',
     },
     {
         name: 'Stripe cookies',

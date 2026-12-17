@@ -21,10 +21,13 @@ Fixed items are removed from this list; the git history records what changed. It
       - The session cookie is the only cookie the API sets. Symfony sessions stay turned off (`framework.session: false`), so no future change can add a PHP session cookie by accident.
       - `localStorage.valutir_theme_mode`: written only when the user switches to dark mode; holds when it expires, 12 hours after their last visit (renewed on each visit), and is removed when they switch back to light. A user-interface preference the user set themselves, kept for hours, so exempt.
     - **Third parties:**
-      - Cloudflare Turnstile, on the contact page only, may set security cookies on Cloudflare's domain (`cf_clearance`, `__cf_bm`). Security and bot protection are generally treated as strictly necessary, but disclose them.
-      - Cloudflare's proxy may set `__cf_bm` on the API hostname while Bot Fight Mode or Bot Management is on. Strictly necessary; disclose it.
+      - Cloudflare's security cookies, checked on 2026-12-15 against [its cookie list](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/), which calls them strictly necessary:
+        - `cf_clearance`: set when a visitor passes a challenge, or by Turnstile with pre-clearance on (off by default). 30 minutes by default; a longer Challenge Passage setting needs the Privacy Policy updated.
+        - `__cf_bm`: set by Bot Fight Mode (kept off, see [architecture.md](architecture.md)) or Bot Management. Expires after 30 minutes without activity.
+        - `_cfuvid`: only if a rate-limiting rule counts by unique visitor. Keep ours counting by IP, or disclose it first.
+        - Turnstile on the contact page: the docs don't say whether the plain widget stores anything. With Cloudflare's test key it set no cookies in Chrome.
       - Stripe Checkout sets its own cookies on `checkout.stripe.com`, where Stripe is the controller. Mention it in the Privacy Policy.
-    - **Disclosure: done.** Section 7 of the Privacy Policy (`/privacy`, linked from the footer) lists each item with its provider, purpose and lifetime, and says why none needs consent. Still to do: re-check the Cloudflare cookie names and lifetimes against Cloudflare's own documentation, because third-party cookie lists disagree.
+    - **Disclosure: done.** Section 7 of the Privacy Policy (`/privacy`, linked from the footer) lists each item with its provider, purpose and lifetime, and says why none needs consent. Still to do, once deployed: open the contact page and sign in, and compare the cookies in the browser's developer tools with that list, because only the real Turnstile key and Cloudflare zone show what is set.
     - **Before adding anything non-essential** (analytics, marketing pixels, embedded video or maps, chat widgets, fonts loaded from Google's CDN), prefer options that store nothing: Cloudflare Web Analytics is cookieless, and fonts can be self-hosted. If consent is still needed, add a consent manager before the feature ships. It must meet these requirements:
       - Scripts are blocked until the user opts in.
       - "Accept" and "Reject" are equally prominent on the first screen, and nothing is pre-ticked.
